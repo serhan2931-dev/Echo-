@@ -1,0 +1,257 @@
+-- [[ ECHO SCRIPTER MAX V3 - GROW A GARDEN 2 ]] --
+
+local Flags = {
+    AutoFarm = false,
+    AutoWater = false,
+    AutoBuy = false,
+    SpeedToggle = false,
+    JumpToggle = false,
+    InfJump = false
+}
+local SelectedSeed = "Carrot"
+local CustomSpeed = 45
+local CustomJump = 90
+
+-- Core Services
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+-- Complete Seed Table
+local Seeds = {
+    "Carrot", "Strawberry", "Blueberry", "Tulip", "Tomato",
+    "Bamboo", "Corn", "Cactus", "Pineapple", "Mushroom", "Green Bean", "Banana", "Grape", "Coconut", "Mango", "Acorn",
+    "Poison Apple", "Moon Bloom", "Dragon's Breath", "Venus Fly Trap", "Pomegranate", "Venom Spitter", "Hypno Bloom"
+}
+
+-- --- METHOD 1: PROXIMITY ENGINE (Bypasses Broken Remotes) ---
+local function TriggerPromptsInObject(objectName, childTargetName)
+    pcall(function()
+        for _, v in ipairs(Workspace:GetDescendants()) do
+            if v:IsA("ProximityPrompt") then
+                -- Match against parents like "HarvestPart", "SellStation", etc.
+                if string.find(string.lower(v.Parent.Name), string.lower(objectName)) then
+                    fireproximityprompt(v)
+                end
+            end
+        end
+    end)
+end
+
+-- --- AUTOMATION ENGINE LOOP ---
+task.spawn(function()
+    while true do
+        if Flags.AutoFarm then
+            -- Physically triggers any harvest or sell prompts nearby or across plots
+            TriggerPromptsInObject("harvest", nil)
+            TriggerPromptsInObject("crop", nil)
+            task.wait(0.3)
+            TriggerPromptsInObject("sell", nil)
+        end
+        if Flags.AutoWater then
+            TriggerPromptsInObject("water", nil)
+            TriggerPromptsInObject("sprinkler", nil)
+        end
+        task.wait(0.5)
+    end
+end)
+
+-- --- MAIN FULL-RAINBOW UI FRAME ---
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 310, 0, 420)
+MainFrame.Position = UDim2.new(0.3, 0, 0.15, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 10)
+
+-- Full Dynamic Boundary Rainbow Arc
+local UIStroke = Instance.new("UIStroke", MainFrame)
+UIStroke.Thickness = 3
+UIStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+
+task.spawn(function()
+    local hue = 0
+    RunService.RenderStepped:Connect(function()
+        hue = (hue + 0.7) % 360
+        UIStroke.Color = Color3.fromHSV(hue / 360, 0.8, 1)
+    end)
+end)
+
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.Text = "ECHO SCRIPTER V3 - REAL AUTOMATION"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 14
+Title.Font = Enum.Font.SourceSansBold
+Title.BackgroundTransparency = 1
+
+local StatusLabel = Instance.new("TextLabel", MainFrame)
+StatusLabel.Size = UDim2.new(0.9, 0, 0, 25)
+StatusLabel.Position = UDim2.new(0.05, 0, 0.92, 0)
+StatusLabel.Text = "Status: Connected to GaG 2"
+StatusLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+StatusLabel.TextSize = 13
+StatusLabel.Font = Enum.Font.SourceSansItalic
+StatusLabel.BackgroundTransparency = 1
+
+-- --- DIRECT SEED PURCHASE MANAGEMENT ---
+task.spawn(function()
+    while true do
+        if Flags.AutoBuy then
+            local cashVal = 0
+            pcall(function()
+                -- Locates whatever money container the engine setup uses
+                local leaderstats = LocalPlayer:FindFirstChild("leaderstats") or LocalPlayer:FindFirstChild("Data")
+                local money = leaderstats:FindFirstChild("Shekels") or leaderstats:FindFirstChild("Sheckles") or leaderstats:FindFirstChild("Tokens")
+                cashVal = money.Value
+            end)
+            
+            if cashVal < 10 then
+                StatusLabel.Text = "You don't have enough shekels"
+                StatusLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+            else
+                StatusLabel.Text = "Simulating prompt buy: " .. SelectedSeed
+                StatusLabel.TextColor3 = Color3.fromRGB(50, 255, 50)
+                -- Simulates interaction with the physical storefront components
+                TriggerPromptsInObject("shop", nil)
+                TriggerPromptsInObject("seed", nil)
+            end
+        end
+        task.wait(1)
+    end
+end)
+
+-- UI Button Generator Helper
+local function CreateButton(text, pos, size, callback)
+    local btn = Instance.new("TextButton", MainFrame)
+    btn.Size = size
+    btn.Position = pos
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundColor3 = Color3.fromRGB(190, 45, 45)
+    btn.Font = Enum.Font.SourceSansBold
+    btn.TextSize = 14
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+    btn.MouseButton1Click:Connect(function() callback(btn) end)
+    return btn
+end
+
+-- Controls
+CreateButton("Auto Harvest & Sell", UDim2.new(0.05, 0, 0.12, 0), UDim2.new(0.9, 0, 0, 35), function(b)
+    Flags.AutoFarm = not Flags.AutoFarm
+    b.BackgroundColor3 = Flags.AutoFarm and Color3.fromRGB(45, 140, 45) or Color3.fromRGB(190, 45, 45)
+end)
+
+CreateButton("Auto Water Plants", UDim2.new(0.05, 0, 0.22, 0), UDim2.new(0.9, 0, 0, 35), function(b)
+    Flags.AutoWater = not Flags.AutoWater
+    b.BackgroundColor3 = Flags.AutoWater and Color3.fromRGB(45, 140, 45) or Color3.fromRGB(190, 45, 45)
+end)
+
+CreateButton("Auto Buy Seeds", UDim2.new(0.05, 0, 0.32, 0), UDim2.new(0.9, 0, 0, 35), function(b)
+    Flags.AutoBuy = not Flags.AutoBuy
+    b.BackgroundColor3 = Flags.AutoBuy and Color3.fromRGB(45, 140, 45) or Color3.fromRGB(190, 45, 45)
+end)
+
+local SeedSel = CreateButton("Seed: " .. SelectedSeed, UDim2.new(0.05, 0, 0.42, 0), UDim2.new(0.9, 0, 0, 30), function(b) end)
+SeedSel.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+local idx = 1
+SeedSel.MouseButton1Click:Connect(function()
+    idx = (idx % #Seeds) + 1
+    SelectedSeed = Seeds[idx]
+    SeedSel.Text = "Seed: " .. SelectedSeed
+end)
+
+CreateButton("Speed", UDim2.new(0.05, 0, 0.52, 0), UDim2.new(0.42, 0, 0, 35), function(b)
+    Flags.SpeedToggle = not Flags.SpeedToggle
+    b.BackgroundColor3 = Flags.SpeedToggle and Color3.fromRGB(45, 140, 45) or Color3.fromRGB(190, 45, 45)
+end)
+
+CreateButton("Jump", UDim2.new(0.53, 0, 0.52, 0), UDim2.new(0.42, 0, 0, 35), function(b)
+    Flags.JumpToggle = not Flags.JumpToggle
+    b.BackgroundColor3 = Flags.JumpToggle and Color3.fromRGB(45, 140, 45) or Color3.fromRGB(190, 45, 45)
+end)
+
+CreateButton("Inf Jump", UDim2.new(0.05, 0, 0.63, 0), UDim2.new(0.9, 0, 0, 35), function(b)
+    Flags.InfJump = not Flags.InfJump
+    b.BackgroundColor3 = Flags.InfJump and Color3.fromRGB(45, 140, 45) or Color3.fromRGB(190, 45, 45)
+end)
+
+-- Teleport Logic (Searches workspace for structural anchors)
+CreateButton("Teleport to Shop / Board", UDim2.new(0.05, 0, 0.74, 0), UDim2.new(0.9, 0, 0, 35), function(b)
+    pcall(function()
+        local targetPart = Workspace:FindFirstChild("Shop") 
+            or Workspace:FindFirstChild("SeedShop") 
+            or Workspace:FindFirstChild("Leaderboard")
+            or Workspace:FindFirstChild("SpawnLocation")
+            
+        if not targetPart then
+            -- Fallback loop scanning for naming matches
+            for _, obj in ipairs(Workspace:GetChildren()) do
+                if string.find(string.lower(obj.Name), "shop") or string.find(string.lower(obj.Name), "plot") then
+                    targetPart = obj
+                    break
+                end
+            end
+        end
+        
+        if targetPart then
+            local hrp = LocalPlayer.Character:WaitForChild("HumanoidRootPart")
+            if targetPart:IsA("Model") then
+                hrp.CFrame = targetPart:GetModelCFrame() + Vector3.new(0, 4, 0)
+            else
+                hrp.CFrame = targetPart.CFrame + Vector3.new(0, 4, 0)
+            end
+        else
+            StatusLabel.Text = "Cannot find target anchor coordinates."
+        end
+    end)
+end)
+
+-- --- RUNNING MODIFIERS ---
+RunService.Heartbeat:Connect(function()
+    pcall(function()
+        local hum = LocalPlayer.Character.Humanoid
+        if Flags.SpeedToggle then hum.WalkSpeed = CustomSpeed end
+        if Flags.JumpToggle then hum.JumpPower = CustomJump hum.UseJumpPower = true end
+    end)
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if Flags.InfJump then
+        pcall(function() LocalPlayer.Character.Humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end)
+    end
+end)
+
+-- --- FLOATING ECHO BUTTON INTERFACE ---
+local ToggleButton = Instance.new("TextButton", ScreenGui)
+ToggleButton.Size = UDim2.new(0, 60, 0, 60)
+ToggleButton.Position = UDim2.new(0.02, 0, 0.35, 0)
+ToggleButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+ToggleButton.Text = "ECHO"
+ToggleButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleButton.Font = Enum.Font.SourceSansBold
+ToggleButton.TextSize = 14
+ToggleButton.Active = true
+ToggleButton.Draggable = true
+Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(1, 0)
+
+local ToggleGlow = Instance.new("UIStroke", ToggleButton)
+ToggleGlow.Thickness = 3
+task.spawn(function()
+    local hue = 0
+    while true do
+        hue = (hue + 1) % 360
+        ToggleGlow.Color = Color3.fromHSV(hue / 360, 0.8, 1)
+        task.wait(0.02)
+    end
+end)
+
+ToggleButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
